@@ -332,9 +332,18 @@ def retry_latest_weather(
 
         logger.warning(f"Weather data is still stale after attempt {attempt + 1}")
 
-    logger.warning(f"Weather data is still stale after all {retries} retry attempts.")
+    # logger.warning(f"Weather data is still stale after all {retries} retry attempts.")
 
-    return combined_data
+    # return combined_data
+    logger.error(
+        f"Weather data is still stale after all {retries} retry attempts."
+        "Stopping ingestion."
+    )
+
+    raise RuntimeError(
+        "Weather data freshness check failed."
+        "Pipleine stopped to prevent predictions using stale data."
+    )
 
 
 
