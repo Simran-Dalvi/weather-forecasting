@@ -74,7 +74,7 @@ def get_latest_observation_timestamp(
         df: pd.DataFrame,
 ) -> pd.Timestamp | None:
     """
-    Return the latest completed hourly observation timestamp.
+    Return the latest eligible hourly observation timestamp.
     Future forecast timestamps are ignored.
     """
 
@@ -90,7 +90,7 @@ def get_latest_observation_timestamp(
         errors="coerce",
     )
 
-    completed_hours = timestamps[timestamps < current_hour]
+    completed_hours = timestamps[timestamps <= current_hour]
 
     if completed_hours.empty:
         return None
@@ -117,23 +117,27 @@ def is_data_stale(
         threshold_hours: int = FRESHNESS_THRESHOLD_HOURS
 ) -> bool:
     """
-    Determine whether the latest completed observation
-    is older than the allowed freshness threshold.
+    Check whether the current UTC hour is available
+    as the latest eligible prediction input.
     """
 
-    data_age = get_data_age(df)
+    latest_timestamp = get_latest_observation_timestamp(df)
 
-    if data_age is None:
-        logger.warning("No completed weather observation is available.")
+    if latest_timestamp is None:
+        logger.warning("No eligible weather input is available.")
         return True
 
-    threshold = pd.Timedelta(hours = threshold_hours)
+    current_hour = pd.Timestamp.now(tz="UTC").floor("h")
 
-    logger.debug(
-        f"Latest observation age is: {data_age} | Freshness threshold: {threshold}"
-    )
+    if latest_timestamp < current_hour:
+        logger.warning(
+            f"Current-hour data is missing. "
+            f"Latest available: {latest_timestamp} | "
+            f"Required: {current_hour}"
+        )
+        return True
 
-    return data_age > threshold
+    return False
 
 def find_missing_timestamps(
         df: pd.DataFrame,

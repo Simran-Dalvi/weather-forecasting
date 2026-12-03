@@ -96,6 +96,31 @@ def validate_processed_data(df: pd.DataFrame) -> None:
             "Processed dataset is not sorted chronologically."
         )
 
+def validate_hourly_continuity(df: pd.DataFrame) -> None:
+    """
+    Ensure timestamps are continuous with exactly one-hour intervals.
+    """
+
+    timestamps = pd.to_datetime(df["date"], utc=True).sort_values()
+
+    time_differences = timestamps.diff().dropna()
+
+    invalid_gaps = time_differences[
+        time_differences != pd.Timedelta(hours=1)
+    ]
+
+    if not invalid_gaps.empty:
+        logger.error(
+            "Missing or irregular hourly timestamps detected."
+        )
+        raise ValueError(
+            "Raw weather data contains gaps in hourly timestamps. "
+            "Cannot safely generate time-based features."
+        )
+
+    logger.info("Hourly timestamp continuity validated.")
+
+
 def processing() -> pd.DataFrame:
     """
     Main weather data processing piepline.
@@ -136,6 +161,9 @@ def processing() -> pd.DataFrame:
         rows_before_filter = len(raw_df)
 
         raw_df = restrict_to_current_data(raw_df)
+
+        # validating the next hour
+        validate_hourly_continuity(raw_df)
 
         rows_after_filter = len(raw_df)
 

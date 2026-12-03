@@ -15,6 +15,14 @@ There are some later production-hardening concerns—atomic file writes, retry p
 
 ---
 
+# Data policy
+For V1, our policy will be:
+1. Current-hour input: Use the current-hour value provided by Open-Meteo, even though it may be an estimate rather than a completed observation.
+2. Next-hour prediction: If the current UTC hour is 14:00, the model should use the 14:00 row to predict 15:00.
+3. No fallback to an older hour: If the 14:00 row is unavailable after retries, stop the pipeline. Do not silently use 13:00.
+4. No future input rows: Never use rows after the current UTC hour.
+5. Continuous hourly data: Feature engineering must not treat a two-hour gap as a one-hour lag.
+
 ## Project Goals
 
 -   Collect real-time weather data

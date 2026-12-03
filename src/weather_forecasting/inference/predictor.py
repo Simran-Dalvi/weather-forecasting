@@ -51,7 +51,17 @@ class Predictor:
                 "Latest feature row contains NaN values."
             )
 
-        input_time = latest_df["date"].iloc[0]
+        input_time = pd.to_datetime(
+            latest_df["date"].iloc[0],
+            utc=True,
+        )
+        current_hour = pd.Timestamp.now(tz="UTC").floor("h")
+
+        if input_time != current_hour:
+            raise ValueError(
+                f"Latest processed data is not from the current UTC hour."
+                f"Latest input: {input_time} | Required: {current_hour}"
+            )
 
         logger.info("Features prepared successfully.")
 
